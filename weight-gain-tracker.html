@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>增重打卡表</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1f2328;--mut:#6b7280;--line:#e5e3dc;--ac:#2f8f5b;--acbg:#e3f3ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141614;--card:#1e211f;--tx:#e8eae8;--mut:#9aa19c;--line:#2e332f;--ac:#4cc283;--acbg:#1f3a2b}}
+:root[data-theme="dark"]{--bg:#141614;--card:#1e211f;--tx:#e8eae8;--mut:#9aa19c;--line:#2e332f;--ac:#4cc283;--acbg:#1f3a2b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:20px;margin:4px 0 12px}
+h2{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 14px;font-size:15px}
+.nav .t{text-align:center;font-weight:600}
+.nav .t small{display:block;color:var(--mut);font-weight:400}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .25s}
+.pt{font-size:13px;color:var(--mut);margin-top:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:420px;text-align:center;font-size:13px}
+th,td{padding:6px 2px}
+th{color:var(--mut);font-weight:500}
+td.d{text-align:left;font-weight:600;white-space:nowrap;padding-right:6px}
+td.d.today{color:var(--ac)}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;border:2px solid var(--line);border-radius:8px;margin:0;vertical-align:middle;background:var(--card)}
+input[type=checkbox]:checked{background:var(--ac);border-color:var(--ac);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");background-size:80%;background-position:center;background-repeat:no-repeat}
+.tr{border-top:1px solid var(--line);padding:10px 0}
+.tr:first-of-type{border-top:0}
+.tr .h{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;font-weight:600}
+.tr .items{display:flex;flex-wrap:wrap;gap:8px 14px}
+.tr label{display:flex;align-items:center;gap:6px;font-size:14px}
+input[type=date],input[type=number],textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+input[type=date]{width:auto}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:8px;font-size:14px}
+.row span{width:72px;color:var(--mut)}
+.chg{font-size:14px;margin-top:4px}
+.ok{color:var(--ac);font-weight:600}
+textarea{resize:vertical;min-height:56px;margin-bottom:8px}
+.foot{display:flex;gap:8px;justify-content:space-between;color:var(--mut);font-size:12px}
+.foot button{border:0;background:none;color:var(--mut);text-decoration:underline;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>增重打卡表</h1>
+<div class="card">
+  <div class="nav">
+    <button id="prev" aria-label="上一周">‹ 上周</button>
+    <div class="t" id="range"></div>
+    <button id="next" aria-label="下一周">下周 ›</button>
+  </div>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="pt" id="ptxt"></div>
+</div>
+
+<div class="card">
+  <h2>每日饮食打卡</h2>
+  <div class="scroll"><table id="meals"></table></div>
+</div>
+
+<div class="card">
+  <h2>训练打卡（每周 2–3 次）</h2>
+  <div id="train"></div>
+</div>
+
+<div class="card">
+  <h2>每日小目标</h2>
+  <div class="scroll"><table id="goals"></table></div>
+</div>
+
+<div class="card">
+  <h2>体重记录（每周同一天早上空腹）</h2>
+  <div class="row"><span>本周体重</span><input type="number" id="w" inputmode="decimal" step="0.1" placeholder="kg"></div>
+  <div class="row"><span>上周体重</span><input type="number" id="pw" inputmode="decimal" step="0.1" placeholder="kg"></div>
+  <div class="chg" id="chg"></div>
+</div>
+
+<div class="card">
+  <h2>本周小结</h2>
+  <textarea id="good" placeholder="完成得最好的"></textarea>
+  <textarea id="imp" placeholder="下周要改进的"></textarea>
+</div>
+
+<div class="foot"><span>数据保存在本机浏览器里</span><button id="reset">清空本周</button></div>
+</main>
+
+<script>
+(function(){
+var DAYS=["周一","周二","周三","周四","周五","周六","周日"];
+var MEALS=["早餐","上午加餐","午餐","下午加餐","晚餐","睡前奶"];
+var GOALS=["睡够7小时","没猛喝水"];
+var TITEMS=["俯卧撑","深蹲","划船","平板支撑"];
+var KEY="wg-tracker-v1";
+var store={};
+try{var raw=localStorage.getItem(KEY);if(raw)store=JSON.parse(raw)||{};}catch(e){store={};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+
+function fmt(d){var m=d.getMonth()+1,day=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day;}
+function monday(offset){var d=new Date();d.setHours(12,0,0,0);var w=(d.getDay()+6)%7;d.setDate(d.getDate()-w+offset*7);return d;}
+var off=0;
+function cur(){var k=fmt(monday(off));if(!store[k])store[k]={c:{},t:["","",""],w:"",pw:"",good:"",imp:""};return store[k];}
+function prevWeek(){var k=fmt(monday(off-1));return store[k];}
+
+function render(){
+  var m=monday(off),e=new Date(m);e.setDate(e.getDate()+6);
+  var s=cur();
+  document.getElementById("range").innerHTML=(off===0?"本周":(off===-1?"上周":(off===1?"下周":"第 "+off+" 周")))+"<small>"+(m.getMonth()+1)+"月"+m.getDate()+"日 ～ "+(e.getMonth()+1)+"月"+e.getDate()+"日</small>";
+  var today=new Date();today.setHours(12,0,0,0);
+  var ti=off===0?((today.getDay()+6)%7):-1;
+
+  var h="<tr><th></th>";MEALS.forEach(function(x){h+="<th>"+x+"</th>";});h+="</tr>";
+  DAYS.forEach(function(d,i){h+="<tr><td class='d"+(i===ti?" today":"")+"'>"+d+"</td>";MEALS.forEach(function(x,j){var k="m"+i+"-"+j;h+="<td><input type='checkbox' data-k='"+k+"'"+(s.c[k]?" checked":"")+" aria-label='"+d+x+"'></td>";});h+="</tr>";});
+  document.getElementById("meals").innerHTML=h;
+
+  h="<tr><th></th>";GOALS.forEach(function(x){h+="<th>"+x+"</th>";});h+="</tr>";
+  DAYS.forEach(function(d,i){h+="<tr><td class='d"+(i===ti?" today":"")+"'>"+d+"</td>";GOALS.forEach(function(x,j){var k="g"+i+"-"+j;h+="<td><input type='checkbox' data-k='"+k+"'"+(s.c[k]?" checked":"")+" aria-label='"+d+x+"'></td>";});h+="</tr>";});
+  document.getElementById("goals").innerHTML=h;
+
+  h="";
+  for(var n=0;n<3;n++){
+    h+="<div class='tr'><div class='h'>第"+(n+1)+"次 <input type='date' data-t='"+n+"' value='"+(s.t[n]||"")+"'></div><div class='items'>";
+    TITEMS.forEach(function(x,j){var k="t"+n+"-"+j;h+="<label><input type='checkbox' data-k='"+k+"'"+(s.c[k]?" checked":"")+">"+x+"</label>";});
+    h+="</div></div>";
+  }
+  document.getElementById("train").innerHTML=h;
+
+  var pwEl=document.getElementById("pw"),p=prevWeek();
+  document.getElementById("w").value=s.w;
+  pwEl.value=s.pw!==""?s.pw:(p&&p.w!==""?p.w:"");
+  document.getElementById("good").value=s.good;
+  document.getElementById("imp").value=s.imp;
+  stats();
+}
+
+function stats(){
+  var s=cur(),meal=0,goal=0,tr=0,k;
+  for(k in s.c){if(!s.c[k])continue;if(k[0]==="m")meal++;else if(k[0]==="g")goal++;else if(k[0]==="t")tr++;}
+  var total=42+14+12,done=meal+goal+tr;
+  document.getElementById("barfill").style.width=(done/total*100)+"%";
+  var sessions=0;for(var n=0;n<3;n++){var all=true;for(var j=0;j<4;j++)if(!s.c["t"+n+"-"+j])all=false;if(all)sessions++;}
+  document.getElementById("ptxt").textContent="饮食 "+meal+"/42 · 小目标 "+goal+"/14 · 完整训练 "+sessions+" 次";
+  var w=parseFloat(document.getElementById("w").value),pw=parseFloat(document.getElementById("pw").value),c=document.getElementById("chg");
+  if(isFinite(w)&&isFinite(pw)){var d=Math.round((w-pw)*10)/10;c.innerHTML="变化："+(d>0?"+":"")+d+" kg（目标 +0.25～0.5 kg）"+(d>=0.25&&d<=0.6?" <span class='ok'>✓ 达标</span>":"");}
+  else c.textContent="变化：填好两个体重后自动计算（目标 +0.25～0.5 kg）";
+}
+
+document.addEventListener("change",function(ev){
+  var el=ev.target,s=cur();
+  if(el.dataset.k){if(el.checked)s.c[el.dataset.k]=1;else delete s.c[el.dataset.k];}
+  else if(el.dataset.t){s.t[+el.dataset.t]=el.value;}
+  save();stats();
+});
+function bind(id,f){document.getElementById(id).addEventListener("input",function(){cur()[f]=this.value;save();stats();});}
+bind("w","w");bind("pw","pw");bind("good","good");bind("imp","imp");
+document.getElementById("prev").onclick=function(){off--;render();};
+document.getElementById("next").onclick=function(){off++;render();};
+document.getElementById("reset").onclick=function(){if(confirm("确定清空这一周的记录吗？")){delete store[fmt(monday(off))];save();render();}};
+render();
+})();
+</script>
+</body>
+</html>
